@@ -1,6 +1,6 @@
 package model;
 
-public interface Validatable {
 
-    boolean validate();
+public interface Validatable<T> {
+    boolean validate(T input);
 }

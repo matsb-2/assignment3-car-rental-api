@@ -1,39 +1,54 @@
 package model;
 
-public class Rental extends BaseEntity implements Validatable {
-
-    private Customer customer;
+public class Rental extends BaseEntity {
+    // Composition: Аренда содержит ссылки на Машину и Клиента
     private Car car;
-    
-    private int daysRented;
+    private Customer customer;
+
+    private int rentalDays; // Количество дней аренды
     private double totalPrice;
 
-    public Rental(int id, Customer customer, Car car, int daysRented) {
-        super(id, "Rental #" + id);
-        this.customer = customer;
+    public Rental(int id, Car car, Customer customer, int rentalDays) {
+        super(id, "Rental Transaction");
         this.car = car;
-        this.daysRented = daysRented;
+        this.customer = customer;
+        this.rentalDays = rentalDays;
 
-        this.totalPrice = car.calculatePrice(daysRented);
+        // Полиморфизм в действии:
+        // Если car - это LuxuryCar, посчитается с налогом.
+        // Если car - это EconomyCar, посчитается стандартно.
+        this.totalPrice = car.calculatePrice(rentalDays);
+    }
+
+    // --- Реализация абстрактных методов BaseEntity ---
+
+    @Override
+    public String getDetails() {
+        return String.format("Rental: %s rented %s for %d days. Total: $%.2f",
+                customer.getName(), car.getName(), rentalDays, totalPrice);
+    }
+
+    @Override
+    public String getEntityType() {
+        return "Transaction";
+    }
+
+    // --- Getters ---
+
+    public Car getCar() {
+        return car;
+    }
+
+    public Customer getCustomer() {
+        return customer;
     }
 
 
-    public Customer getCustomer() { return customer; }
-    public Car getCar() { return car; }
-    public double getTotalPrice() { return totalPrice; }
-    public int getDaysRented() { return daysRented; }
-
-    @Override
-    public String getEntityDetails() {
-        return "Rental: " + customer.getName() + " rented " + car.getName() + 
-               " for " + daysRented + " days. Total: " + totalPrice;
+    public int getRentalDays() {
+        return rentalDays;
     }
 
-    @Override
-    public String getTableName() { return "rentals"; }
-
-    @Override
-    public boolean validate() {
-        return customer != null && car != null && daysRented > 0;
+    public double getTotalPrice() {
+        return totalPrice;
     }
 }

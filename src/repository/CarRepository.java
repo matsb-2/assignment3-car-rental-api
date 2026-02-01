@@ -1,94 +1,100 @@
-
 package repository;
 
-import data.DatabaseConnection;
 import model.Car;
 import model.EconomyCar;
 import model.LuxuryCar;
 import exception.DatabaseOperationException;
-import exception.ResourceNotFoundException;
+import data.DatabaseConnection;
 
 import java.sql.*;
 import java.util.ArrayList;
 import java.util.List;
 
-public class CarRepository {
+public class CarRepository implements CrudRepository<Car> {
 
-
+    @Override
     public void create(Car car) {
-        String sql = "INSERT INTO cars (brand, model, car_type, price_per_day, is_available) VALUES (?, ?, ?, ?, ?)";
-        
+
+        String sql = "INSERT INTO cars (brand, model, base_price, is_available, car_type, luxury_tax) VALUES (?, ?, ?, ?, ?, ?)";
 
         try (Connection conn = DatabaseConnection.getConnection();
              PreparedStatement stmt = conn.prepareStatement(sql)) {
 
-            stmt.setString(1, car.getName().split(" ")[0]);
-            stmt.setString(2, car.getName().split(" ")[1]);
-            
 
-            String type = (car instanceof LuxuryCar) ? "Luxury" : "Economy";
-            stmt.setString(3, type);
-            
-            stmt.setDouble(4, car.getBasePricePerDay());
-            stmt.setBoolean(5, car.isAvailable());
+            String[] parts = car.getName().split(" ", 2);
+            String brand = parts.length > 0 ? parts[0] : "Unknown";
+            String model = parts.length > 1 ? parts[1] : "Model";
+
+            stmt.setString(1, brand);
+            stmt.setString(2, model);
+            stmt.setDouble(3, car.getBasePrice());
+            stmt.setBoolean(4, car.isAvailable());
+
+
+            if (car instanceof LuxuryCar) {
+                stmt.setString(5, "Luxury");
+                stmt.setDouble(6, ((LuxuryCar) car).getLuxuryTax());
+            } else {
+                stmt.setString(5, "Economy");
+                stmt.setDouble(6, 0.0);
+            }
 
             stmt.executeUpdate();
+
         } catch (SQLException e) {
-            throw new DatabaseOperationException("Error creating car", e);
+
+            throw new DatabaseOperationException("Error saving car: " + car.getName(), e);
         }
     }
 
+    @Override
+    public Car findById(int id) {
+        String sql = "SELECT * FROM cars WHERE id = ?";
+        try (Connection conn = DatabaseConnection.getConnection();
+             PreparedStatement stmt = conn.prepareStatement(sql)) {
 
-    public List<Car> getAll() {
+            stmt.setInt(1, id);
+            ResultSet rs = stmt.executeQuery();
+
+            if (rs.next()) {
+                return mapRowToCar(rs);
+            }
+        } catch (SQLException e) {
+            throw new DatabaseOperationException("Error finding car with ID: " + id, e);
+        }
+        return null;
+    }
+
+    @Override
+    public List<Car> findAll() {
         List<Car> cars = new ArrayList<>();
-        String sql = "SELECT * FROM cars";
+        String sql = "SELECT * FROM cars ORDER BY id";
 
         try (Connection conn = DatabaseConnection.getConnection();
-             PreparedStatement stmt = conn.prepareStatement(sql);
-             ResultSet rs = stmt.executeQuery()) {
+             Statement stmt = conn.createStatement();
+             ResultSet rs = stmt.executeQuery(sql)) {
 
             while (rs.next()) {
                 cars.add(mapRowToCar(rs));
             }
         } catch (SQLException e) {
-            throw new DatabaseOperationException("Error fetching cars", e);
+            throw new DatabaseOperationException("Error fetching all cars", e);
         }
         return cars;
     }
 
-
-    public Car getById(int id) throws ResourceNotFoundException {
-        String sql = "SELECT * FROM cars WHERE id = ?";
-        
+    @Override
+    public boolean delete(int id) {
+        String sql = "DELETE FROM cars WHERE id = ?";
         try (Connection conn = DatabaseConnection.getConnection();
              PreparedStatement stmt = conn.prepareStatement(sql)) {
-            
+
             stmt.setInt(1, id);
-            
-            try (ResultSet rs = stmt.executeQuery()) {
-                if (rs.next()) {
-                    return mapRowToCar(rs);
-                } else {
-                    throw new ResourceNotFoundException("Car with ID " + id + " not found.");
-                }
-            }
-        } catch (SQLException e) {
-            throw new DatabaseOperationException("Error finding car", e);
-        }
-    }
-    
+            int rows = stmt.executeUpdate();
+            return rows > 0;
 
-    public void updateAvailability(int id, boolean isAvailable) {
-        String sql = "UPDATE cars SET is_available = ? WHERE id = ?";
-        try (Connection conn = DatabaseConnection.getConnection();
-             PreparedStatement stmt = conn.prepareStatement(sql)) {
-            
-            stmt.setBoolean(1, isAvailable);
-            stmt.setInt(2, id);
-            stmt.executeUpdate();
-            
         } catch (SQLException e) {
-            throw new DatabaseOperationException("Error updating car", e);
+            throw new DatabaseOperationException("Error deleting car ID: " + id, e);
         }
     }
 
@@ -97,13 +103,13 @@ public class CarRepository {
         int id = rs.getInt("id");
         String brand = rs.getString("brand");
         String model = rs.getString("model");
-        String type = rs.getString("car_type");
-        double price = rs.getDouble("price_per_day");
+        double price = rs.getDouble("base_price");
         boolean available = rs.getBoolean("is_available");
-
+        String type = rs.getString("car_type");
+        double tax = rs.getDouble("luxury_tax");
 
         if ("Luxury".equalsIgnoreCase(type)) {
-            return new LuxuryCar(id, brand, model, price, available);
+            return new LuxuryCar(id, brand, model, price, available, tax);
         } else {
             return new EconomyCar(id, brand, model, price, available);
         }

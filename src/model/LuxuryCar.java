@@ -1,21 +1,25 @@
 package model;
 
 public class LuxuryCar extends Car {
-    public LuxuryCar(int id, String brand, String model, double price, boolean isAvailable) {
-        super(id, brand, model, price, isAvailable);
-    }
 
+    private double luxuryTax;
+
+    public LuxuryCar(int id, String brand, String model, double basePrice, boolean isAvailable, double luxuryTax) {
+        super(id, brand, model, basePrice, isAvailable);
+        this.luxuryTax = luxuryTax;
+    }
 
     @Override
     public double calculatePrice(int days) {
-        return (basePricePerDay * days) * 1.10; 
+
+        return (getBasePrice() * days) * luxuryTax;
     }
 
     @Override
-    public String getEntityDetails() {
-        return "Luxury Car: " + getName() + " (Premium service included)";
+    public String getDetails() {
+        return "Luxury Class: " + getName() + " (Includes " + luxuryTax + "x Tax)";
     }
-    
-    @Override
-    public String getTableName() { return "cars"; }
+
+
+    public double getLuxuryTax() { return luxuryTax; }
 }

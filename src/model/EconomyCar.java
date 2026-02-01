@@ -1,21 +1,19 @@
 package model;
 
 public class EconomyCar extends Car {
-    public EconomyCar(int id, String brand, String model, double price, boolean isAvailable) {
-        super(id, brand, model, price, isAvailable);
-    }
 
+    public EconomyCar(int id, String brand, String model, double basePrice, boolean isAvailable) {
+        super(id, brand, model, basePrice, isAvailable);
+    }
 
     @Override
     public double calculatePrice(int days) {
-        return basePricePerDay * days;
+
+        return getBasePrice() * days;
     }
 
     @Override
-    public String getEntityDetails() {
-        return "Economy Car: " + getName() + " (Fuel efficient)";
+    public String getDetails() {
+        return "Economy Class: " + getName() + " (Standard Rate)";
     }
-
-    @Override
-    public String getTableName() { return "cars"; }
 }

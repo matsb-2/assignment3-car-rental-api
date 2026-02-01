@@ -1,47 +1,62 @@
-CREATE TABLE  customers (
-                            id SERIAL PRIMARY KEY,
-                            name VARCHAR(100) NOT NULL,
-                            email VARCHAR(100) NOT NULL UNIQUE,
-                            phone VARCHAR(20)
+DROP TABLE IF EXISTS rentals;
+DROP TABLE IF EXISTS cars;
+DROP TABLE IF EXISTS customers;
+
+
+CREATE TABLE cars (
+                      id SERIAL PRIMARY KEY,
+                      brand VARCHAR(50) NOT NULL,
+                      model VARCHAR(50) NOT NULL,
+                      base_price DOUBLE PRECISION NOT NULL,
+                      is_available BOOLEAN DEFAULT TRUE,
+
+
+                      car_type VARCHAR(20) NOT NULL,
+                      luxury_tax DOUBLE PRECISION DEFAULT 0.0
 );
 
-CREATE TABLE  cars (
-                       id SERIAL PRIMARY KEY,
-                       brand VARCHAR(50) NOT NULL,
-                       model VARCHAR(50) NOT NULL,
-                       car_type VARCHAR(20) NOT NULL,
-                       price_per_day DECIMAL(10, 2) NOT NULL CHECK (price_per_day > 0),
+
+CREATE TABLE customers (
+                           id SERIAL PRIMARY KEY,
+                           name VARCHAR(100) NOT NULL,
+                           email VARCHAR(100) UNIQUE NOT NULL,
+                           phone VARCHAR(20) NOT NULL
 );
 
-CREATE TABLE IF NOT EXISTS rentals (
-                                       id SERIAL PRIMARY KEY,
-                                       customer_id INT NOT NULL,
-                                       car_id INT NOT NULL,
-                                       rental_date TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
-                                       days_rented INT NOT NULL CHECK (days_rented > 0),
-    total_price DECIMAL(10, 2),
+
+CREATE TABLE rentals (
+                         id SERIAL PRIMARY KEY,
+                         car_id INT REFERENCES cars(id) ON DELETE CASCADE,
+                         customer_id INT REFERENCES customers(id) ON DELETE CASCADE,
+                         rental_days INT NOT NULL,
+                         total_price DOUBLE PRECISION NOT NULL,
+                         rental_date TIMESTAMP DEFAULT CURRENT_TIMESTAMP
+);
 
 
-    CONSTRAINT fk_customer FOREIGN KEY (customer_id) REFERENCES customers(id) ON DELETE CASCADE,
-    CONSTRAINT fk_car FOREIGN KEY (car_id) REFERENCES cars(id) ON DELETE CASCADE
-    );
+
+
+INSERT INTO cars (brand, model, base_price, is_available, car_type, luxury_tax) VALUES
+                                                                                    ('Toyota', 'AE86 Trueno', 40.0, true, 'Economy', 0.0),
+                                                                                    ('Honda', 'Civic', 35.0, true, 'Economy', 0.0),
+                                                                                    ('Mercedes', 'S-Class', 200.0, true, 'Luxury', 1.5),
+                                                                                    ('Rolls-Royce', 'Phantom', 500.0, true, 'Luxury', 3.0),
+                                                                                    ('Ford', 'Mustang', 120.0, true, 'Economy', 0.0);
 
 
 INSERT INTO customers (name, email, phone) VALUES
-                                               ('Jotaro Kujo', 'yare.yare@speedwagon.fd', '+819012345678'),
-                                               ('Dio Brando', 'kono.dio.da@vampire.com', '+201234567890'),
-                                               ('Giorno Giovanna', 'gangstar@passione.it', '+391234567890'),
-                                               ('Joseph Joestar', 'oh.my.god@joestar.com', '+12125550199')
-    ON CONFLICT (email) DO NOTHING;
+                                               ('Jonathan Joestar', 'jojo.part1@speedwagon.fd', '+44 20 7946 0123'),
+                                               ('Joseph Joestar', 'oh.my.god@hermit.purple', '+1 212 555 0199'),
+                                               ('Jotaro Kujo', 'yare.yare@daze.jp', '+81 90 1234 5678'),
+                                               ('Dio Brando', 'kono.dio.da@za.warudo', '+20 100 666 9999'),
+                                               ('Giorno Giovanna', 'kono.yume@passione.it', '+39 06 6982 4321'),
+                                               ('Robert E. O. Speedwagon', 'best.waifu@foundation.org', '+44 7700 900077'),
+                                               ('Jean Pierre Polnareff', 'silver.chariot@toilet.fr', '+33 1 98 76 54 32');
 
 
-INSERT INTO cars (brand, model, car_type, price_per_day, is_available) VALUES
-                                                                           ('Toyota', 'Camry', 'Economy', 50.00, true),
-                                                                           ('Tesla', 'Cybertruck', 'Electric', 120.00, true),
-                                                                           ('Rolls-Royce', 'Phantom', 'Luxury', 500.00, true),
-                                                                           ('Fiat', '500', 'Economy', 30.00, true);
+INSERT INTO rentals (car_id, customer_id, rental_days, total_price) VALUES
+    (3, 3, 5, 1500.0);
 
 
-INSERT INTO rentals (customer_id, car_id, rental_date, days_rented, total_price) VALUES
-                                                                                     (2, 3, '1989-01-01 23:00:00', 100, 55000.00),
-                                                                                     (1, 1, '2023-10-05 12:00:00', 2, 100.00);
+INSERT INTO rentals (car_id, customer_id, rental_days, total_price) VALUES
+    (1, 2, 1, 40.0);
